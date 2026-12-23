@@ -1,0 +1,33 @@
+{
+  "name": "runway-sim",
+  "version": "1.0.0",
+  "description": "Local-first SQLite cash-flow, VAT timing, and salary runway simulator for solo founders and small companies.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "runway-sim": "./bin/runway-sim.mjs"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "docs",
+    "deploy",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-web.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --disable-warning=ExperimentalWarning --test --test-reporter spec dist-test/tests/*.test.js",
+    "start": "node bin/runway-sim.mjs serve"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}
