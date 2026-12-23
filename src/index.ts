@@ -41,3 +41,4 @@ export {
 export { RunwayStore } from "./storage/index.js";
 export { exportState, parseStateExport, serializeState, parseBalanceCsv, parseCashItemCsv, seedDemo } from "./io/index.js";
 export { createAppServer, startServer } from "./web/server.js";
+export { escapeHtml } from "./web/html.js";

@@ -10,6 +10,7 @@ import type { CashItem, SalaryPlan } from "../types.js";
 function resolvePublicDir(): string {
   const candidates = [
     fileURLToPath(new URL("./public", import.meta.url)),
+    fileURLToPath(new URL("../../../dist/web/public", import.meta.url)),
     fileURLToPath(new URL("../../../src/web/public", import.meta.url)),
     fileURLToPath(new URL("../../src/web/public", import.meta.url)),
   ];

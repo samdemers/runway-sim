@@ -6,7 +6,7 @@ The tool stores a plan in a SQLite file, projects cash day by day, and reports h
 
 ## Requirements
 
-- Node.js 22 or newer
+- Node.js 20 or newer
 - A writable directory for the SQLite database
 
 No Docker, database server, or network access is required.

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { DatabaseSync } from "node:sqlite";
+import type { SqliteDb } from "./db.js";
 import type {
   Account,
   CashItem,
@@ -49,7 +49,7 @@ function boolInt(value: boolean): number {
 }
 
 export class RunwayStore {
-  readonly db: DatabaseSync;
+  readonly db: SqliteDb;
   readonly path: string;
 
   constructor(path: string) {

@@ -1,3 +1,16 @@
+import {
+  renderAccountList,
+  renderCards,
+  renderCashItemList,
+  renderChartSvg,
+  renderCompareToggles,
+  renderFxList,
+  renderMonthlyTable,
+  renderScenarioIdOptions,
+  renderScenarioList,
+  renderScenarioOptions,
+} from "./html.js";
+
 const state = {
   workspace: null,
   simulation: null,
@@ -5,12 +18,6 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
-
-function money(minor, currency) {
-  const digits = currency === "JPY" ? 0 : 2;
-  const value = (minor / 10 ** digits).toFixed(digits);
-  return `${value} ${currency}`;
-}
 
 function setStatus(message) {
   $("status").textContent = message;
@@ -53,28 +60,13 @@ function checkedCompareNames() {
 function fillScenarioControls() {
   const scenarios = state.workspace.scenarios;
   const current = selectedScenario();
-  const previous = new Set(checkedCompareNames());
-  $("scenario").innerHTML = scenarios
-    .map((scenario) => `<option value="${scenario.name}">${scenario.name}</option>`)
-    .join("");
+  const previous = checkedCompareNames();
+  $("scenario").innerHTML = renderScenarioOptions(scenarios);
   if (scenarios.some((scenario) => scenario.name === current)) {
     $("scenario").value = current;
   }
-  $("item-scenario").innerHTML = scenarios
-    .map((scenario) => `<option value="${scenario.id}">${scenario.name}</option>`)
-    .join("");
-  const selected = selectedScenario();
-  $("compare-toggles").innerHTML = scenarios
-    .map((scenario) => {
-      const checked =
-        previous.size === 0
-          ? scenario.isBase || scenario.name === selected
-          : previous.has(scenario.name) || scenario.name === selected;
-      return `<label class="inline"><input type="checkbox" data-compare="${scenario.name}" ${
-        checked ? "checked" : ""
-      } /> ${scenario.name}</label>`;
-    })
-    .join("");
+  $("item-scenario").innerHTML = renderScenarioIdOptions(scenarios);
+  $("compare-toggles").innerHTML = renderCompareToggles(scenarios, selectedScenario(), previous);
 }
 
 function fillVatForm() {
@@ -95,25 +87,14 @@ async function refreshSimulation() {
   state.comparison = await api(
     `/api/compare?scenarios=${encodeURIComponent(compareNames.join(","))}&months=${months}`,
   );
-  renderCards();
+  renderCardsView();
   renderChart();
   renderMonthly();
   setStatus(`Simulated ${scenario} over ${months} months.`);
 }
 
-function renderCards() {
-  const sim = state.simulation;
-  const m = sim.metrics;
-  const ccy = sim.reportingCurrency;
-  const cards = [
-    ["Payable salaries", String(m.payableSalaries)],
-    ["First uncovered salary", m.firstUncoveredSalaryDate || "None in horizon"],
-    ["Lowest cash trough", `${money(m.troughNetOfVatMinor, ccy)} on ${m.troughDate}`],
-    ["Current net-of-VAT cash", money(m.openingNetOfVatCashMinor, ccy)],
-  ];
-  $("cards").innerHTML = cards
-    .map(([label, value]) => `<div class="card"><span>${label}</span><strong>${value}</strong></div>`)
-    .join("");
+function renderCardsView() {
+  $("cards").innerHTML = renderCards(state.simulation);
 }
 
 function seriesFor(result) {
@@ -128,104 +109,19 @@ function renderChart() {
   const comparison = state.comparison;
   const names = Object.keys(comparison.results);
   const series = names.map((name) => ({ name, points: seriesFor(comparison.results[name]) }));
-  const values = series.flatMap((item) => item.points.map((point) => point.value));
-  values.push(0);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const width = 900;
-  const height = 280;
-  const pad = 36;
-  const legendTop = 18 + series.length * 14;
-  const span = Math.max(1, max - min);
-  const x = (index, count) => pad + (index / Math.max(1, count - 1)) * (width - pad * 2);
-  const y = (value) => height - pad - ((value - min) / span) * (height - pad - legendTop);
-  const colors = ["#0f6e56", "#1d4e89", "#9b2c2c", "#8a5a00", "#5b3a8c"];
-  const zeroY = y(0);
-  const paths = series
-    .map((item, idx) => {
-      const d = item.points
-        .map((point, index) => `${index === 0 ? "M" : "L"}${x(index, item.points.length)},${y(point.value)}`)
-        .join(" ");
-      return `<path d="${d}" fill="none" stroke="${colors[idx % colors.length]}" stroke-width="2" />`;
-    })
-    .join("");
-  const legend = series
-    .map(
-      (item, idx) =>
-        `<text x="${pad}" y="${16 + idx * 14}" fill="${colors[idx % colors.length]}" font-size="12">${item.name}</text>`,
-    )
-    .join("");
-  $("chart").innerHTML = `
-    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Cash flow curve">
-      <line x1="${pad}" y1="${zeroY}" x2="${width - pad}" y2="${zeroY}" stroke="#9b2c2c" stroke-dasharray="4 4" />
-      ${paths}
-      ${legend}
-    </svg>
-  `;
+  $("chart").innerHTML = renderChartSvg(series);
 }
 
 function renderMonthly() {
-  const sim = state.simulation;
-  const ccy = sim.reportingCurrency;
-  const rows = sim.metrics.monthlyPostSalary
-    .map((row) => {
-      const bal = row.postSalaryNetOfVatMinor;
-      const cls = bal !== null && bal < 0 ? "neg" : "";
-      return `<tr>
-        <td>${row.month}</td>
-        <td>${row.salaryPayDate || "—"}</td>
-        <td class="${cls}">${bal === null ? "—" : money(bal, ccy)}</td>
-        <td>${row.covered === null ? "—" : row.covered ? "yes" : "no"}</td>
-      </tr>`;
-    })
-    .join("");
-  $("monthly").innerHTML = `<thead><tr><th>Month</th><th>Pay date</th><th>Post-salary net cash</th><th>Covered</th></tr></thead><tbody>${rows}</tbody>`;
+  $("monthly").innerHTML = renderMonthlyTable(state.simulation);
 }
 
 function renderLists() {
   const ws = state.workspace;
-  $("account-list").innerHTML = ws.accounts
-    .map(
-      (account) => `<li>
-        <span>${account.name}: ${money(account.verifiedBalanceMinor, account.currency)} @ ${account.snapshotDate}</span>
-        <span>
-          <button type="button" data-edit-account="${account.id}">Edit</button>
-          <button type="button" data-del-account="${account.id}">Delete</button>
-        </span>
-      </li>`,
-    )
-    .join("");
-  $("fx-list").innerHTML = ws.fxRates
-    .map(
-      (rate) => `<li>
-        <span>${rate.baseCurrency}/${rate.quoteCurrency} ${rate.rate} from ${rate.effectiveDate}</span>
-        <span>
-          <button type="button" data-edit-fx="${rate.id}">Edit</button>
-          <button type="button" data-del-fx="${rate.id}">Delete</button>
-        </span>
-      </li>`,
-    )
-    .join("");
-  $("item-list").innerHTML = ws.cashItems
-    .map(
-      (item) => `<li>
-        <span>${item.enabled ? "" : "[off] "}${item.name} · ${item.kind} · ${item.overlayMode} · ${item.confidence}</span>
-        <span>
-          <button type="button" data-toggle-item="${item.id}">${item.enabled ? "Disable" : "Enable"}</button>
-          <button type="button" data-edit-item="${item.id}">Edit</button>
-          <button type="button" data-del-item="${item.id}">Delete</button>
-        </span>
-      </li>`,
-    )
-    .join("");
-  $("scenario-list").innerHTML = ws.scenarios
-    .map(
-      (scenario) => `<li>
-        <span>${scenario.name}${scenario.isBase ? " (base)" : ""}</span>
-        ${scenario.isBase ? "" : `<button type="button" data-del-scenario="${scenario.id}">Delete</button>`}
-      </li>`,
-    )
-    .join("");
+  $("account-list").innerHTML = renderAccountList(ws.accounts);
+  $("fx-list").innerHTML = renderFxList(ws.fxRates);
+  $("item-list").innerHTML = renderCashItemList(ws.cashItems);
+  $("scenario-list").innerHTML = renderScenarioList(ws.scenarios);
 }
 
 function formValue(form, name) {

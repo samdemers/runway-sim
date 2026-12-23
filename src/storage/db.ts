@@ -1,23 +1,23 @@
 import "./sqlite-warning.js";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 import { MIGRATIONS, SCHEMA_VERSION } from "./schema.js";
+import { openSqliteDatabase, type SqliteDb } from "./sqlite.js";
 
-export type SqliteDb = DatabaseSync;
+export type { SqliteDb };
 
-export function openDatabase(path: string): DatabaseSync {
+export function openDatabase(path: string): SqliteDb {
   if (path !== ":memory:") {
     mkdirSync(dirname(path), { recursive: true });
   }
-  const db = new DatabaseSync(path);
+  const db = openSqliteDatabase(path);
   db.exec("PRAGMA foreign_keys = ON;");
   db.exec("PRAGMA journal_mode = WAL;");
   migrate(db);
   return db;
 }
 
-export function migrate(db: DatabaseSync): void {
+export function migrate(db: SqliteDb): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS schema_migrations (
       version INTEGER PRIMARY KEY,
@@ -50,7 +50,7 @@ export function migrate(db: DatabaseSync): void {
   }
 }
 
-export function currentSchemaVersion(db: DatabaseSync): number {
+export function currentSchemaVersion(db: SqliteDb): number {
   const row = db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get() as
     | { version: number | null }
     | undefined;
