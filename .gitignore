@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-test/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+data/
+coverage/
+.DS_Store
+*.log

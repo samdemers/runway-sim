@@ -1,0 +1,19 @@
+[Unit]
+Description=runway-sim local cash-flow and salary runway simulator
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/runway-sim
+Environment=NODE_ENV=production
+Environment=RUNWAY_SIM_DB=/var/lib/runway-sim/runway.sqlite
+ExecStart=/usr/bin/node /opt/runway-sim/bin/runway-sim.mjs serve --port 3456 --db /var/lib/runway-sim/runway.sqlite
+Restart=on-failure
+RestartSec=3
+User=runway-sim
+Group=runway-sim
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>runway-sim</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>runway-sim</h1>
+        <p>Local cash-flow, VAT timing, and salary runway</p>
+      </div>
+      <div class="controls">
+        <label>Scenario
+          <select id="scenario"></select>
+        </label>
+        <label>Months
+          <input id="months" type="number" min="1" max="60" value="18" />
+        </label>
+        <label class="inline"><input id="cash-mode" type="checkbox" /> Show gross cash</label>
+        <button id="refresh" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <section class="cards" id="cards"></section>
+
+    <section>
+      <div class="section-head">
+        <h2>Cash-flow curve</h2>
+        <div id="compare-toggles" class="toggles"></div>
+      </div>
+      <div id="chart" class="chart"></div>
+    </section>
+
+    <section>
+      <h2>Monthly post-salary balances</h2>
+      <div class="table-wrap">
+        <table id="monthly"></table>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article>
+        <h2>Accounts</h2>
+        <form id="account-form" class="stack">
+          <input type="hidden" name="id" />
+          <input name="name" placeholder="Name" required />
+          <input name="currency" placeholder="Currency" value="EUR" required />
+          <input name="balance" placeholder="Balance" required />
+          <input name="snapshotDate" type="date" required />
+          <button type="submit">Save account</button>
+        </form>
+        <ul id="account-list" class="list"></ul>
+      </article>
+
+      <article>
+        <h2>FX rates</h2>
+        <form id="fx-form" class="stack">
+          <input type="hidden" name="id" />
+          <input name="baseCurrency" placeholder="Base" value="USD" required />
+          <input name="quoteCurrency" placeholder="Quote" value="EUR" required />
+          <input name="rate" placeholder="Rate" required />
+          <input name="effectiveDate" type="date" required />
+          <button type="submit">Save FX rate</button>
+        </form>
+        <ul id="fx-list" class="list"></ul>
+      </article>
+
+      <article>
+        <h2>Cash items</h2>
+        <form id="item-form" class="stack">
+          <input type="hidden" name="id" />
+          <input name="name" placeholder="Name" required />
+          <select name="kind">
+            <option value="income">income</option>
+            <option value="expense">expense</option>
+            <option value="tax">tax</option>
+          </select>
+          <input name="currency" value="EUR" required />
+          <input name="amount" placeholder="Net amount" required />
+          <input name="vatRate" placeholder="VAT rate" value="0.2" />
+          <select name="recurrence">
+            <option>once</option>
+            <option selected>monthly</option>
+            <option>weekly</option>
+            <option>quarterly</option>
+            <option>annual</option>
+          </select>
+          <input name="startDate" type="date" required />
+          <input name="endDate" type="date" />
+          <input name="paymentLagDays" type="number" min="0" value="0" />
+          <select name="confidence">
+            <option>confirmed</option>
+            <option>likely</option>
+            <option>upside</option>
+          </select>
+          <select name="scenarioId" id="item-scenario"></select>
+          <select name="overlayMode">
+            <option value="base">base</option>
+            <option value="add">add</option>
+            <option value="override">override</option>
+            <option value="disable">disable</option>
+          </select>
+          <input name="targetItemId" placeholder="Target item id (override/disable)" />
+          <label class="inline"><input name="enabled" type="checkbox" checked /> Enabled</label>
+          <button type="submit">Save cash item</button>
+        </form>
+        <ul id="item-list" class="list"></ul>
+      </article>
+
+      <article>
+        <h2>Scenarios</h2>
+        <form id="scenario-form" class="stack">
+          <input name="name" placeholder="Scenario name" required />
+          <input name="description" placeholder="Description" />
+          <button type="submit">Add overlay scenario</button>
+        </form>
+        <ul id="scenario-list" class="list"></ul>
+        <h3>VAT settings</h3>
+        <form id="vat-form" class="stack">
+          <input name="reportingCurrency" placeholder="Reporting currency" />
+          <select name="settlementCadence">
+            <option>monthly</option>
+            <option selected>quarterly</option>
+            <option>annual</option>
+          </select>
+          <input name="settlementLagDays" type="number" min="0" />
+          <input name="openingVat" placeholder="Opening VAT liability" />
+          <button type="submit">Save VAT settings</button>
+        </form>
+      </article>
+    </section>
+
+    <p id="status" class="status"></p>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
